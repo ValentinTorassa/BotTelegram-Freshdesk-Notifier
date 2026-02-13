@@ -9,7 +9,7 @@ CORS(app)
 
 
 TELEGRAM_BOT_TOKEN = '8370584360:AAE_izxaMGqTUgCkL13vnf6TIQrkJvw77d4'
-TELEGRAM_CHAT_ID = '--1003777390804' 
+TELEGRAM_CHAT_ID = '-1003777390804' 
 
 
 @app.route('/ticket-creado', methods=['POST'])
