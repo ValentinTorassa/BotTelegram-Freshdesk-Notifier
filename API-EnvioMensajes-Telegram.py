@@ -1,15 +1,28 @@
+import logging
+import os
+
+from dotenv import load_dotenv
 from flask import Flask, request
 import requests
 from flask_cors import CORS
 
+load_dotenv()
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 CORS(app)
 
 
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN')
+TELEGRAM_CHAT_ID = os.environ.get('TELEGRAM_CHAT_ID')
 
-TELEGRAM_BOT_TOKEN = '8370584360:AAE_izxaMGqTUgCkL13vnf6TIQrkJvw77d4'
-TELEGRAM_CHAT_ID = '-1003777390804' 
+if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+    raise RuntimeError(
+        "Faltan TELEGRAM_BOT_TOKEN y/o TELEGRAM_CHAT_ID. "
+        "Crea un archivo .env en la VPS (ver .env.example)."
+    )
 
 
 @app.route('/ticket-creado', methods=['POST'])
@@ -119,16 +132,22 @@ def enviar_mensaje(message):
         'parse_mode': 'Markdown',
         'disable_web_page_preview': True
     }
-    response = requests.post(url, json=payload)
+    try:
+        response = requests.post(url, json=payload, timeout=10)
+    except requests.RequestException as exc:
+        logger.exception("Fallo de red al contactar Telegram")
+        return f'Error de red: {exc}', 500
+
     if response.status_code == 200:
         return 'Mensaje enviado con éxito', 200
-    else:
-        return f'Error al enviar mensaje: {response.text}', 500
+
+    logger.error("Telegram respondio %s: %s", response.status_code, response.text)
+    return f'Error al enviar mensaje: {response.text}', 500
 
 
-import os
-port = int(os.environ.get("PORT", 5000))
-app.run(host="0.0.0.0", port=port)
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
 
 
 
